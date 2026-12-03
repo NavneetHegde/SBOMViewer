@@ -17,7 +17,7 @@ Move the app from "open an SBOM and look at it" to something a person has a reas
 | 1 | **Try a Sample** — one-click demo SBOM and a `/?sample=1` deep link | [01-try-a-sample.md](01-try-a-sample.md) | New | Small | Not started |
 | 2 | **Quality Scorecard** — readiness check against NTIA 2021 and CISA 2026 minimum elements | [02-quality-scorecard.md](02-quality-scorecard.md) | Current | Large | Not started |
 | 3 | **Recents Identity and Caps** — identify files by content hash; remember 20 names, 5 files | [03-recents-identity-and-caps.md](03-recents-identity-and-caps.md) | Returning | Medium | Not started |
-| 4 | **Scan History** — "what's new since your last scan", with one-click re-check | [04-scan-history.md](04-scan-history.md) | Returning | Medium | Not started |
+| 4 | **Scan History** — "what's new since your last scan", with one-click re-check | [04-scan-history.md](04-scan-history.md) | Returning | Medium | Implemented |
 
 ## Order and dependencies
 

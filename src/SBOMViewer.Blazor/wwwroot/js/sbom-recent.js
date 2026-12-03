@@ -12,9 +12,10 @@
  */
 (function () {
   var DB_NAME = 'sbom-viewer';
-  var DB_VERSION = 1;
+  var DB_VERSION = 2;
   var ENTRIES = 'entries';
   var CONTENT = 'content';
+  var SCANS = 'scans';   // last scan snapshot per entry, keyed by entry id
   var MAX_CONTENT = 5;   // entries whose file content is kept, newest first
   var MAX_ENTRIES = 20;  // entries whose metadata (name, format, subject) is kept
 
@@ -30,6 +31,9 @@
         }
         if (!db.objectStoreNames.contains(CONTENT)) {
           db.createObjectStore(CONTENT, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(SCANS)) {
+          db.createObjectStore(SCANS, { keyPath: 'id' });
         }
       };
       req.onsuccess = function () { resolve(req.result); };
@@ -62,9 +66,10 @@
   window.sbomRecentSave = function (name, format, content, hash, subject) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var t = db.transaction([ENTRIES, CONTENT], 'readwrite');
+        var t = db.transaction([ENTRIES, CONTENT, SCANS], 'readwrite');
         var entries = t.objectStore(ENTRIES);
         var contents = t.objectStore(CONTENT);
+        var scans = t.objectStore(SCANS);
         var savedId = null;
 
         entries.getAll().onsuccess = function (e) {
@@ -100,8 +105,11 @@
 
             ordered.forEach(function (x, i) {
               if (i >= MAX_ENTRIES) {
+                // The entry is forgotten entirely, so its scan snapshot goes too. (Evicting only the
+                // content below keeps the snapshot — history outlives the file.)
                 entries.delete(x.id);
                 contents.delete(x.id);
+                scans.delete(x.id);
               } else if (i >= MAX_CONTENT && hasContent(x)) {
                 x.hasContent = false;
                 entries.put(x);
@@ -122,14 +130,24 @@
   window.sbomRecentList = function () {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var req = db.transaction(ENTRIES, 'readonly').objectStore(ENTRIES).getAll();
-        req.onsuccess = function () {
+        var t = db.transaction([ENTRIES, SCANS], 'readonly');
+        var req = t.objectStore(ENTRIES).getAll();
+        var sreq = t.objectStore(SCANS).getAll();
+        t.oncomplete = function () {
+          var byId = {};
+          (sreq.result || []).forEach(function (s) { byId[s.id] = s; });
           resolve((req.result || []).map(function (x) {
             x.hasContent = hasContent(x);
+            var s = byId[x.id];
+            if (s) {
+              x.scannedAt = s.scannedAt;
+              x.findingCount = (s.findings || []).length;
+            }
             return x;
           }).sort(newestFirst));
         };
-        req.onerror = function () { reject(req.error); };
+        t.onerror = function () { reject(t.error); };
+        t.onabort = function () { reject(t.error); };
       });
     });
   };
@@ -148,9 +166,10 @@
   window.sbomRecentRemove = function (id) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var t = db.transaction([ENTRIES, CONTENT], 'readwrite');
+        var t = db.transaction([ENTRIES, CONTENT, SCANS], 'readwrite');
         t.objectStore(ENTRIES).delete(id);
         t.objectStore(CONTENT).delete(id);
+        t.objectStore(SCANS).delete(id);
         t.oncomplete = function () { resolve(true); };
         t.onerror = function () { reject(t.error); };
         t.onabort = function () { reject(t.error); };
@@ -161,12 +180,44 @@
   window.sbomRecentClear = function () {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var t = db.transaction([ENTRIES, CONTENT], 'readwrite');
+        var t = db.transaction([ENTRIES, CONTENT, SCANS], 'readwrite');
         t.objectStore(ENTRIES).clear();
         t.objectStore(CONTENT).clear();
+        t.objectStore(SCANS).clear();
         t.oncomplete = function () { resolve(true); };
         t.onerror = function () { reject(t.error); };
         t.onabort = function () { reject(t.error); };
+      });
+    });
+  };
+
+  /*
+   * Stores the latest scan snapshot for an entry (replacing the previous one). Only written if the
+   * entry still exists, so a snapshot can never outlive the entry it belongs to.
+   */
+  window.sbomScanSave = function (id, snapshot) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var t = db.transaction([ENTRIES, SCANS], 'readwrite');
+        t.objectStore(ENTRIES).get(id).onsuccess = function (e) {
+          if (e.target.result) {
+            snapshot.id = id;
+            t.objectStore(SCANS).put(snapshot);
+          }
+        };
+        t.oncomplete = function () { resolve(true); };
+        t.onerror = function () { reject(t.error); };
+        t.onabort = function () { reject(t.error); };
+      });
+    });
+  };
+
+  window.sbomScanGet = function (id) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = db.transaction(SCANS, 'readonly').objectStore(SCANS).get(id);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error); };
       });
     });
   };

@@ -82,7 +82,8 @@ SBOMViewer.slnx
 │       ├── Services/
 │       │   ├── SbomState.cs            # Singleton state: JsonDocument, SchemaNode, format, filename
 │       │   ├── SbomLoader.cs           # Shared detect → validate → build-schema pipeline (+ saves recents)
-│       │   ├── RecentSbomStore.cs      # IndexedDB recents: content-hash identity, 5 files / 20 names (best-effort)
+│       │   ├── RecentSbomStore.cs      # IndexedDB recents: content-hash identity, 5 files / 20 names, scan snapshots (best-effort)
+│       │   ├── ScanDeltaService.cs     # Pure: scan results → snapshot, previous + current snapshot → ScanDelta
 │       │   ├── SbomCompareState.cs     # Singleton state: baseline + current documents, computed diff
 │       │   ├── SbomDiffService.cs      # Component-level diff over ComponentRow lists
 │       │   ├── SbomFormatDetector.cs   # Format detection + lightweight required-field validation
@@ -98,7 +99,8 @@ SBOMViewer.slnx
 │       ├── Models/
 │       │   ├── SbomFormat.cs           # Enum: CycloneDX_1_5/1_6/1_7, SPDX_2_2/2_3/3_0
 │       │   ├── SbomDiff.cs             # SbomDiff, ComponentChange, DiffChangeKind
-│       │   ├── RecentSbom.cs           # Stored-file metadata + size/age labels
+│       │   ├── RecentSbom.cs           # Stored-file metadata + size/age labels + last-scan label
+│       │   ├── ScanSnapshot.cs         # SnapshotFinding, ScanSnapshot, ScanDelta, ScanInfo
 │       │   ├── SbomFormatLabel.cs      # SbomFormat → display string
 │       │   ├── SchemaNode.cs           # SchemaNode, SchemaNodeType, RenderHint
 │       │   ├── PackageInfo.cs          # Package name, version, ecosystem, purl
@@ -127,6 +129,8 @@ SBOMViewer.slnx
     │       ├── PackageExtractorTests.cs    # Package extraction from CycloneDX (1.5/1.6/1.7) + SPDX (2.2/2.3/3.0)
     │       ├── ComponentRowExtractorTests.cs # ComponentRow extraction + license risk classification per format
     │       ├── SbomLoaderTests.cs       # Shared load pipeline: success, bad format, failed validation, recents subject
+    │       ├── ScanDeltaServiceTests.cs # new / resolved / capped / KEV-unreliable cases
+    │       ├── ScanHistoryPlumbingTests.cs # RecentId, best-effort scan store, ScanInfo reported by the scan
     │       ├── RecentSbomStoreTests.cs  # Content hash (SHA-256 vector, UTF-8), DisplayName, HasContent default
     │       ├── SampleSbomTests.cs       # Bundled demo SBOM: loads, scannable, license mix, dependencies resolve
     │       ├── SbomDiffServiceTests.cs  # purl identity, add/remove/version/license, cross-format, edge cases
@@ -143,6 +147,7 @@ SBOMViewer.slnx
         ├── FileUploadTests.cs          # Upload tests: CycloneDX 1.5/1.6/1.7, SPDX 2.2/2.3/3.0.1, unsupported, invalid JSON, search
         ├── CompareTests.cs             # /compare route, two-slot upload, identical files, cross-format diff, swap, reset
         ├── RecentSbomTests.cs          # IndexedDB persistence, hash identity, 5/20 caps, upgrade path, remove, layout, slot chips
+        ├── ScanHistoryTests.cs         # Mocked OSV: delta banner, Re-check, snapshot delete on remove/clear, content eviction, failed scan
         ├── SampleTests.cs              # "Try a sample" link, Sample chip, /?sample=1 deep link, recents untouched
         └── QualityTests.cs             # Quality tab: headline, profile switch, expand check, Overview card, JSON download, zero requests
 ```
@@ -238,6 +243,17 @@ Recent uploads are kept in IndexedDB so they can be reopened on a later visit wi
 - **UI** — a compact "Recent" strip in the `.quick-row` above the two cards on the landing page, beside the "Try a sample" button — above, not below, so neither is pushed under the fold. The strip shows the **newest 3** (`UploadFile.StripCount`); "+n more" opens `.recent-panel` with the rest — the collapsed strip must keep the landing page scroll-free (`RecentSbomTests` checks at 1366×650 and 1400×900). Each `.recent-entry` is an open button plus a sibling **×** (`RemoveAsync`; buttons cannot nest); a content-less entry is `aria-disabled` and reads "Drop this file again to reopen". Clear forgets everything. On `/compare`, `Compare.razor` passes only entries with content, newest 3, as `Recent:` chips inside an empty slot. The chips sit *outside* the dropzone because the `InputFile` overlay covers that whole area
 
 Because files now persist, the compare page's privacy copy says "nothing is sent to a server" rather than the previous "nothing is stored".
+
+### Scan history ("what's new since your last scan")
+
+After a scan the app remembers a compact snapshot against the recents entry, so the next scan of the same file can say what is new. Still entirely local and still user-initiated: nothing is scanned in the background. Plan: `docs/feature-enhancements/November26/04-scan-history.md`.
+
+- **`RecentId` links the open document to its entry.** `sbomRecentSave` resolves the entry id; `RecentSbomStore.SaveAsync` returns `long?`; `SbomLoadResult.RecentId` is set by `LoadAsync` (not by `Load(string, string)`); `UploadFile.OpenRecent` sets it from the clicked entry. `SbomState.RecentId` is cleared by `Clear()` and is always null for the sample. Hand-offs between viewer and compare carry no id, so they have no history
+- **`scans` object store** (`DB_VERSION` 2), keyed by entry id: `scannedAt`, `packageCount`, `truncated`, `kevEnriched`, and `findings` of `{p, v, id, kev}` only. **Every deletion of an entry deletes its snapshot** (`sbomRecentRemove`, `sbomRecentClear`, eviction past 20); evicting only the *content* past the newest 5 keeps it, so history outlives the file. `sbomScanSave` writes only if the entry still exists. `sbomRecentList` joins `scannedAt` / `findingCount` onto each entry
+- **`ScanDeltaService`** (pure). A finding's identity is `(package, version, vulnId)`. `Reliable` is false if either scan hit a hard cap. `NewlyKev` is computed only when **both** scans had KEV enrichment (`KevCompared`), so a failed KEV fetch last time cannot flag everything as newly exploited
+- **`ScanInfo`** — optional last argument to `VulnerabilityService.ScanAsync`, filled with `Truncated`, `KevEnriched` (true also when there was nothing to look up) and `Failed` (an OSV batch query failed; those errors are otherwise swallowed into "no vulnerabilities")
+- **Flow** (`DynamicSbomViewer.ScanVulnerabilities`): only after a scan, only with a `RecentId`, and not when `info.Failed` — read the old snapshot, compute `ChatState.ScanDelta`, then write the new one, all in try/catch. A failed scan never overwrites history
+- **UI** — banner (`data-testid="scan-delta"`), `NEW` pill and a "New only" filter in the Vulnerabilities tab; "scanned N days ago, X found" and a **Re-check** button on landing-page recents. Re-check sets the one-shot `SbomState.ScanOnOpen`, which `DynamicSbomViewer.OnAfterRenderAsync` consumes to start the scan — the click is the consent
 
 ### Try a Sample (demo SBOM)
 

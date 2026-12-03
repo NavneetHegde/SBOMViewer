@@ -13,7 +13,7 @@ The app today does one thing well: upload a single SBOM, browse it via a dynamic
 | 5 | Try a Sample | A visitor with no SBOM on disk never sees the dashboard | [01-try-a-sample.md](November26/01-try-a-sample.md) | Not started |
 | 6 | Quality Scorecard | Nothing says whether an SBOM is complete enough to hand over (NTIA / CISA minimum elements) | [02-quality-scorecard.md](November26/02-quality-scorecard.md) | Not started |
 | 7 | Recents Identity and Caps | Two files with the same name overwrite each other; only 2 files are remembered | [03-recents-identity-and-caps.md](November26/03-recents-identity-and-caps.md) | Not started |
-| 8 | Scan History | No memory of the last scan, so no way to see what is new — and no reason to return | [04-scan-history.md](November26/04-scan-history.md) | Not started |
+| 8 | Scan History | No memory of the last scan, so no way to see what is new — and no reason to return | [04-scan-history.md](November26/04-scan-history.md) | Implemented |
 
 ## Next release
 

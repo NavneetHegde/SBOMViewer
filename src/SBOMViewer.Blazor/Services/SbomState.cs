@@ -34,11 +34,23 @@ public class SbomState(ChatState? chatState = null)
     public bool IsSample { get; private set; }
 
     /// <summary>
+    /// The recents entry this document belongs to; scan history is stored against it. Null for the
+    /// sample and for viewer/compare hand-offs, which therefore get no history.
+    /// </summary>
+    public long? RecentId { get; private set; }
+
+    /// <summary>
+    /// One-shot: the user clicked Re-check on the landing page, so the viewer starts a scan once
+    /// it has rendered. Consumed (reset) by the viewer.
+    /// </summary>
+    public bool ScanOnOpen { get; set; }
+
+    /// <summary>
     /// The one way to open a document. Every field is assigned on every call — so a real file
     /// opened after the demo cannot inherit its label — and <see cref="Document"/> goes last,
     /// because assigning it is what notifies subscribers.
     /// </summary>
-    public void Load(SbomLoadResult result, bool isSample = false)
+    public void Load(SbomLoadResult result, bool isSample = false, bool scanOnOpen = false)
     {
         if (!result.Success) return;
 
@@ -49,6 +61,8 @@ public class SbomState(ChatState? chatState = null)
         DetectedFormat = result.Format;
         FileName       = result.FileName;
         IsSample       = isSample;
+        RecentId       = isSample ? null : result.RecentId;
+        ScanOnOpen     = scanOnOpen;
         Document       = result.Document;
     }
 
@@ -60,6 +74,8 @@ public class SbomState(ChatState? chatState = null)
         DetectedFormat = null;
         FileName = null;
         IsSample = false;
+        RecentId = null;
+        ScanOnOpen = false;
         chatState?.ClearVulnerabilities();
         NotifyStateChanged();
     }

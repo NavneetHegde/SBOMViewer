@@ -846,6 +846,30 @@ body {
 .recent-entry:hover .recent-remove, .recent-remove:focus-visible { opacity: 1; }
 .recent-remove:hover { color: var(--crit); background: var(--bg2); }
 
+/* Re-check sits over the entry's bottom-right corner so a row keeps its height (the collapsed strip
+   must not push the landing page into a scroll). The meta line ellipsizes underneath it. */
+.recent-recheck {
+  position: absolute; bottom: 4px; right: 6px;
+  padding: 1px 7px; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg2);
+  font-size: 0.625rem; font-weight: 600; color: var(--accent);
+}
+.recent-recheck:hover { border-color: var(--accent); background: var(--accent-glow); }
+.recent-item-scan { color: var(--text-dim); }
+
+/* "What's new since your last scan" — informational, so quieter than the KEV pill. */
+.delta-banner {
+  margin: 12px 20px 0; padding: 8px 12px; border-radius: 8px; font-size: 0.8125rem;
+  border: 1px solid var(--accent); background: var(--accent-glow); color: var(--text);
+}
+.delta-banner.delta-clear { border-color: var(--low); color: var(--low); background: transparent; }
+.new-pill {
+  display: inline-flex; align-items: center; margin-left: 6px;
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: 0.625rem; font-weight: 800; letter-spacing: 0.08em;
+  padding: 2px 6px; border-radius: 4px; vertical-align: middle; white-space: nowrap;
+}
+
 .recent-more {
   flex-shrink: 0; padding: 4px 8px; border-radius: 6px; cursor: pointer;
   border: 1px solid var(--border); background: var(--bg);
