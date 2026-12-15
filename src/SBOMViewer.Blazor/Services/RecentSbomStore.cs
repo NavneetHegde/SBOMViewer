@@ -87,6 +87,47 @@ public class RecentSbomStore(IJSRuntime js)
         }
     }
 
+    /// <summary>Best-effort: failure means "no history", never a failed scan.</summary>
+    public async Task SaveScanAsync(long id, ScanSnapshot snapshot)
+    {
+        try
+        {
+            await js.InvokeVoidAsync("sbomScanSave", id, new
+            {
+                scannedAt = snapshot.ScannedAt.ToUnixTimeMilliseconds(),
+                packageCount = snapshot.PackageCount,
+                truncated = snapshot.Truncated,
+                kevEnriched = snapshot.KevEnriched,
+                findings = snapshot.Findings.Select(f => new { p = f.Package, v = f.Version, id = f.VulnId, kev = f.Kev })
+            });
+        }
+        catch
+        {
+            // No history is the worst outcome.
+        }
+    }
+
+    public async Task<ScanSnapshot?> GetScanAsync(long id)
+    {
+        try
+        {
+            var raw = await js.InvokeAsync<StoredScan?>("sbomScanGet", id);
+            if (raw is null) return null;
+            return new ScanSnapshot(
+                DateTimeOffset.FromUnixTimeMilliseconds(raw.ScannedAt),
+                raw.PackageCount, raw.Truncated, raw.KevEnriched,
+                (raw.Findings ?? []).Select(f => new SnapshotFinding(f.P ?? "", f.V ?? "", f.Id ?? "", f.Kev)).ToList());
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private sealed record StoredScan(long ScannedAt, int PackageCount, bool Truncated, bool KevEnriched,
+                                     List<StoredFinding>? Findings);
+    private sealed record StoredFinding(string? P, string? V, string? Id, bool Kev);
+
     public async Task RemoveAsync(long id)
     {
         try

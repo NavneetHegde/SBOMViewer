@@ -9,7 +9,8 @@ public record SbomLoadResult(
     SchemaNode? Schema,
     SbomFormat? Format,
     string? FileName,
-    string? Error)
+    string? Error,
+    long? RecentId = null)
 {
     public bool Success => Error is null && Document is not null;
 
@@ -44,8 +45,11 @@ public class SbomLoader(SchemaService schemaService, RecentSbomStore? recentStor
         // to re-parse a document when handing it between the viewer and the compare page, and those
         // hand-offs must not churn the recent history.
         if (result.Success && recentStore is not null)
-            await recentStore.SaveAsync(result.FileName!, result.Format, content,
+        {
+            var id = await recentStore.SaveAsync(result.FileName!, result.Format, content,
                 ExtractSubject(result.Document!.RootElement, result.Format));
+            result = result with { RecentId = id };
+        }
 
         return result;
     }

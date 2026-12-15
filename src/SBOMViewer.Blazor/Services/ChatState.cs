@@ -28,6 +28,9 @@ public class ChatState
     public string? ScanPhase { get; set; }
 
     public string? ScanError { get; set; }
+
+    /// <summary>What is new since the previous scan of this file; null on a first scan or without history.</summary>
+    public ScanDelta? ScanDelta { get; set; }
     public List<string> ScanWarnings { get; } = [];
 
     public void AddMessage(ChatMessage message)
@@ -54,6 +57,7 @@ public class ChatState
         ScanTotal = 0;
         ScanPhase = null;
         ScanError = null;
+        ScanDelta = null;
         ScanWarnings.Clear();
         NotifyStateChanged();
     }
@@ -72,6 +76,7 @@ public class ChatState
         ScanTotal = 0;
         ScanPhase = null;
         ScanError = null;
+        ScanDelta = null;
         ScanWarnings.Clear();
         NotifyStateChanged();
     }

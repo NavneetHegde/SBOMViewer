@@ -5,6 +5,7 @@
 @inject ChatState ChatState
 @inject VulnerabilityService VulnService
 @inject SbomState SbomState
+@inject RecentSbomStore RecentStore
 @inject IJSRuntime JS
 
 @* ── Scan overlay ── *@
@@ -363,6 +364,7 @@
     private string  _vulnSortCol    = "cvss";   // cvss | epss | name
     private bool    _vulnKevOnly    = false;
     private bool    _vulnHasFixOnly = false;
+    private bool    _vulnNewOnly    = false;
     private bool    _vulnLegendOpen = false;
     private HashSet<string> _expandedVulns = [];
 
@@ -465,6 +467,13 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Re-check from the landing page: the click there was the consent to scan.
+        if (SbomState.ScanOnOpen)
+        {
+            SbomState.ScanOnOpen = false;
+            await ScanVulnerabilities();
+        }
+
         if (_qualityAutoQueued)
         {
             _qualityAutoQueued = false;
@@ -618,6 +627,8 @@
         // Warnings describe the scan that produced them, so a re-scan starts from a clean slate.
         // Otherwise a repeatedly-failing enrichment stacks the same two banners on every attempt.
         ChatState.ScanWarnings.Clear();
+        ChatState.ScanDelta  = null;
+        _vulnNewOnly         = false;
         _activeTab           = "vulns";
         ChatState.NotifyStateChanged();
 
@@ -631,6 +642,9 @@
             }
 
             ChatState.ScanTotal = packages.Count;
+            var scanDoc  = SbomState.Document;
+            var recentId = SbomState.RecentId;
+            var info     = new ScanInfo();
             var results = await VulnService.ScanAsync(
                 packages,
                 onProgress: (done, total) =>
@@ -650,9 +664,30 @@
                     ChatState.ScanPhase = phase;
                     ChatState.NotifyStateChanged();
                     InvokeAsync(StateHasChanged);
-                });
+                },
+                info: info);
 
             ChatState.VulnResults = results;
+
+            // Only after a successful scan, and only for a document that came from the recents
+            // store. Read the previous snapshot, compare, then overwrite — in that order. Wrapped
+            // separately: this runs after the scan has succeeded and must not be able to fail it.
+            if (recentId is long rid && !info.Failed && ReferenceEquals(scanDoc, SbomState.Document))
+            {
+                try
+                {
+                    var current = ScanDeltaService.ToSnapshot(
+                        results, packages.Count, info.Truncated, info.KevEnriched, DateTimeOffset.UtcNow);
+                    var previous = await RecentStore.GetScanAsync(rid);
+                    if (previous is not null)
+                        ChatState.ScanDelta = ScanDeltaService.Compute(previous, current);
+                    await RecentStore.SaveScanAsync(rid, current);
+                }
+                catch
+                {
+                    // No history is acceptable; a broken scan is not.
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -1072,6 +1107,9 @@
             vulns = vulns.Where(x => x.v.IsKnownExploited).ToList();
         if (_vulnHasFixOnly)
             vulns = vulns.Where(x => x.v.FixedVersion is not null).ToList();
+        var delta = ChatState.ScanDelta;
+        if (_vulnNewOnly && delta is not null)
+            vulns = vulns.Where(x => delta.NewFindings.Contains((x.PackageName, x.PackageVersion, x.v.Id))).ToList();
 
         vulns = _vulnSortCol switch
         {
@@ -1107,6 +1145,14 @@
                         @onclick="() => _vulnKevOnly = !_vulnKevOnly">
                     ⚡ Exploited (@kevCount)
                 </button>
+                @if (delta is not null)
+                {
+                    <button class="filter-btn @(_vulnNewOnly ? "active" : "")"
+                            title="Show only vulnerabilities not present in your previous scan"
+                            @onclick="() => _vulnNewOnly = !_vulnNewOnly">
+                        New only (@delta.NewFindings.Count)
+                    </button>
+                }
                 <button class="filter-btn @(_vulnHasFixOnly ? "active" : "")"
                         title="Show only vulnerabilities with a known fix version"
                         @onclick="() => _vulnHasFixOnly = !_vulnHasFixOnly">
@@ -1171,6 +1217,12 @@
             {
                 <div class="warn-banner" style="margin:4px 20px 0;">⚠ @w</div>
             }
+            @if (delta is not null)
+            {
+                <div class="delta-banner @(delta.NewFindings.Count == 0 ? "delta-clear" : "")" data-testid="scan-delta">
+                    @DeltaText(delta)
+                </div>
+            }
 
             <div class="content" style="overflow-y:auto;">
                 @if (vulns.Count == 0 && ChatState.VulnResults is not null)
@@ -1194,6 +1246,10 @@
                                 <div class="vuln-card-header">
                                     <div>
                                         @SevBadge(vuln.Severity ?? "NONE")
+                                        @if (delta is not null && delta.NewFindings.Contains((pkgName, pkgVer, vid)))
+                                        {
+                                            <span class="new-pill" title="Not reported in your previous scan">NEW</span>
+                                        }
                                         @if (vuln.IsKnownExploited)
                                         {
                                             <span class="kev-pill" title="CISA Known Exploited Vulnerability — confirmed exploited in the wild">⚡ EXPLOITED</span>
@@ -1273,6 +1329,21 @@
     }
 
     // ── UI helpers ─────────────────────────────────────────────────────────────
+
+    private static string DeltaText(ScanDelta d)
+    {
+        var date = d.PreviousScanAt.ToLocalTime().ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
+        var text = d.NewFindings.Count == 0
+            ? $"No new vulnerabilities since {date}."
+            : $"{d.NewFindings.Count} new since your last scan on {date}";
+        if (d.NewlyKev.Count > 0)
+            text += $" · {d.NewlyKev.Count} newly added to CISA KEV";
+        if (d.ResolvedCount > 0)
+            text += $" · {d.ResolvedCount} no longer reported";
+        if (!d.Reliable)
+            text += ". The scan was capped, so this comparison may be incomplete.";
+        return text;
+    }
 
     private void SortComp(string col)
     {

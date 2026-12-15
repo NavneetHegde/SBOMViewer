@@ -57,12 +57,13 @@ Nothing here leaves your machine, and nothing is readable by us.
 
 | Where | What | Why |
 |---|---|---|
-| IndexedDB | Your **five most recent SBOM files**, in full, and the **names of up to 20** recent files — file name, format, size, upload date, the name/version the document describes, and a SHA-256 fingerprint of the content | So you can reopen them without finding the file again, and so the same file is recognised when you drop it again |
+| IndexedDB | Your **five most recent SBOM files**, in full, and the **names of up to 20** recent files — file name, format, size, upload date, the name/version the document describes, and a SHA-256 fingerprint of the content. For files you have scanned, the **result of the last vulnerability scan**: when it ran, and for each finding the package name, version and vulnerability ID | So you can reopen them without finding the file again, recognise the same file when you drop it again, and show what is new since your last scan |
 | localStorage | Theme, font scale | So the UI looks the same next visit |
 | Cookies | Google Analytics identifiers | Analytics, as above |
 
 The recent-files store holds complete file contents for the newest five files; older entries keep
-only the details listed above. It is local to your browser. Forget one file with its **×** on the
+only the details listed above, and their last scan result. Scans are only ever started by you; nothing is
+scanned in the background. Forgetting a file also deletes its scan result. It is local to your browser. Forget one file with its **×** on the
 home screen, all of them with **Clear**, or clear site data in your browser.
 
 If you use a shared or public machine, be aware that recent files persist until cleared.
