@@ -36,7 +36,13 @@
           db.createObjectStore(SCANS, { keyPath: 'id' });
         }
       };
-      req.onsuccess = function () { resolve(req.result); };
+      req.onsuccess = function () {
+        var db = req.result;
+        // Let a newer version (another tab, or a later release) upgrade the schema instead of
+        // being blocked by this tab's open connection.
+        db.onversionchange = function () { db.close(); };
+        resolve(db);
+      };
       req.onerror = function () { reject(req.error); };
       req.onblocked = function () { reject(new Error('IndexedDB blocked')); };
     });

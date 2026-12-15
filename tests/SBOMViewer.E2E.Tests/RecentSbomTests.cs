@@ -431,4 +431,34 @@ public class RecentSbomTests : TestBase
         Assert.That(joined, Does.Contain("project-6").And.Contain("project-4"));
         Assert.That(joined, Does.Not.Contain("project-1 "), "an entry without content is never offered");
     }
+
+    [Test]
+    public async Task Recent_OpenConnection_DoesNotBlockSchemaChange()
+    {
+        // A tab holding a connection must release it when a newer version (another tab, a later
+        // release) wants to upgrade or delete the database, or that tab would see "blocked".
+        await ClearStoreAndReload();
+        var blocked = await Page.EvaluateAsync<bool>("""
+            () => new Promise((resolve, reject) => {
+              const open = indexedDB.open('sbom-viewer');
+              open.onerror = () => reject(open.error);
+              open.onsuccess = () => {
+                const db = open.result;
+                db.close();
+                window.sbomRecentList().then(() => {
+                  const del = indexedDB.deleteDatabase('sbom-viewer');
+                  let wasBlocked = false;
+                  del.onblocked = () => { wasBlocked = true; };
+                  del.onsuccess = () => resolve(wasBlocked);
+                  del.onerror = () => reject(del.error);
+                });
+              };
+            })
+            """);
+        Assert.That(blocked, Is.False, "the app's connection must close on versionchange");
+
+        // The app recreates the database on next use.
+        await Page.ReloadAsync();
+        await Page.WaitForSelectorAsync(".dropzone", new() { Timeout = 30_000 });
+    }
 }
