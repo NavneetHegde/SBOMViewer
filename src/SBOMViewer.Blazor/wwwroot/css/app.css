@@ -121,7 +121,9 @@ body {
 .nav-logo {
   display: flex; align-items: center; gap: 10px;
   font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text);
+  text-decoration: none; border-radius: 8px;
 }
+.nav-logo:hover { opacity: 0.85; }
 .nav-logo-icon {
   width: 30px; height: 30px; border-radius: 7px; overflow: hidden;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;

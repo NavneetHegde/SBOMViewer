@@ -145,7 +145,7 @@ SBOMViewer.slnx
         ├── PlaywrightSetup.cs          # One-time Chromium install ([SetUpFixture])
         ├── TestBase.cs                 # PageTest base — reads BASE_URL env var, waits for Blazor bootstrap
         ├── DiscoveryTests.cs           # robots.txt + llms.txt served as text (not the SPA shell), static summary in index.html
-        ├── HomePageTests.cs            # Smoke tests: title, header, upload button, badges, card, theme, footer, GitHub star link
+        ├── HomePageTests.cs            # Smoke tests: title, header, upload button, badges, card, theme, footer, GitHub star link; logo home link
         ├── FileUploadTests.cs          # Upload tests: CycloneDX 1.5/1.6/1.7, SPDX 2.2/2.3/3.0.1, unsupported, invalid JSON, search
         ├── CompareTests.cs             # /compare route, two-slot upload, identical files, cross-format diff, swap, reset
         ├── RecentSbomTests.cs          # IndexedDB persistence, hash identity, 5/20 caps, upgrade path, remove, layout, slot chips

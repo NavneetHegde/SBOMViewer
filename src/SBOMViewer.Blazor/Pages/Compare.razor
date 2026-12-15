@@ -11,10 +11,11 @@
 
 <div class="app">
     <nav class="nav">
-        <div class="nav-logo">
-            <div class="nav-logo-icon"><img src="icon-192.png" /></div>
+        @* Home link. Leaves the comparison intact, and shows the viewer's open file if there is one. *@
+        <a class="nav-logo" href="/" title="SBOM Viewer — home" data-testid="nav-home">
+            <div class="nav-logo-icon"><img src="icon-192.png" alt="" /></div>
             SBOM Viewer
-        </div>
+        </a>
         <div class="nav-center">
             <span class="nav-badge">Compare</span>
         </div>
