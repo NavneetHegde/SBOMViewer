@@ -60,6 +60,30 @@ public class HomePageTests : TestBase
             .ToContainTextAsync(string.IsNullOrEmpty(expected) ? "v" : $"v{expected}");
     }
 
+    [Test]
+    public async Task Logo_FromViewer_ReturnsToLandingPage()
+    {
+        await Page.Locator(".sample-link").ClickAsync();
+        await Expect(Page.Locator(".dashboard")).ToBeVisibleAsync(new() { Timeout = 15_000 });
+
+        await Page.GetByTestId("nav-home").ClickAsync();
+
+        await Expect(Page.Locator(".upload-hero")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".dashboard")).ToHaveCountAsync(0);
+    }
+
+    [Test]
+    public async Task Logo_FromCompare_ReturnsHome()
+    {
+        await Page.GotoAsync($"{BaseUrl}/compare");
+        await Page.WaitForSelectorAsync(".compare-slots", new() { Timeout = 30_000 });
+
+        await Page.GetByTestId("nav-home").ClickAsync();
+
+        await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"/$"));
+        await Expect(Page.Locator(".upload-hero")).ToBeVisibleAsync();
+    }
+
     [Test, Category("Smoke")]
     public async Task Footer_ShowsStarOnGitHubLink()
     {

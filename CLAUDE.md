@@ -32,7 +32,7 @@ pwsh tests/SBOMViewer.E2E.Tests/bin/Release/net10.0/playwright.ps1 install chrom
 dotnet test tests/SBOMViewer.E2E.Tests -c Release --no-build -e BASE_URL=http://localhost:5000
 ```
 
-Smoke subset (six read-only tests, safe against a live site). `EXPECTED_VERSION` makes the footer test assert the exact version:
+Smoke subset (nine read-only tests, safe against a live site). `EXPECTED_VERSION` makes the footer test assert the exact version:
 
 ```bash
 dotnet test tests/SBOMViewer.E2E.Tests -c Release --no-build --filter "TestCategory=Smoke" -e BASE_URL=https://sbomviewer.com -e EXPECTED_VERSION=3.2.8
@@ -111,7 +111,8 @@ SBOMViewer.slnx
 │       │   └── ChatMessage.cs          # Chat message (role, content, timestamp)
 │       └── wwwroot/
 │           ├── index.html              # Host page (SEO meta, Google Analytics, Fluent theme loader)
-│           ├── robots.txt              # Search engine crawl rules
+│           ├── robots.txt              # Crawl rules — see "Crawlers & AI agents"
+│           ├── llms.txt                # Plain-text summary for language models / agents
 │           ├── sitemap.xml             # Sitemap for SEO
 │           ├── staticwebapp.config.json # Azure SWA SPA fallback so client routes (/compare) resolve
 │           ├── js/sbom-recent.js       # IndexedDB helpers for the recent-files store
@@ -143,7 +144,8 @@ SBOMViewer.slnx
     └── SBOMViewer.E2E.Tests/
         ├── PlaywrightSetup.cs          # One-time Chromium install ([SetUpFixture])
         ├── TestBase.cs                 # PageTest base — reads BASE_URL env var, waits for Blazor bootstrap
-        ├── HomePageTests.cs            # Smoke tests: title, header, upload button, badges, card, theme, footer, GitHub star link
+        ├── DiscoveryTests.cs           # robots.txt + llms.txt served as text (not the SPA shell), static summary in index.html
+        ├── HomePageTests.cs            # Smoke tests: title, header, upload button, badges, card, theme, footer, GitHub star link; logo home link
         ├── FileUploadTests.cs          # Upload tests: CycloneDX 1.5/1.6/1.7, SPDX 2.2/2.3/3.0.1, unsupported, invalid JSON, search
         ├── CompareTests.cs             # /compare route, two-slot upload, identical files, cross-format diff, swap, reset
         ├── RecentSbomTests.cs          # IndexedDB persistence, hash identity, 5/20 caps, upgrade path, remove, layout, slot chips
@@ -255,6 +257,15 @@ After a scan the app remembers a compact snapshot against the recents entry, so 
 - **`ScanInfo`** — optional last argument to `VulnerabilityService.ScanAsync`, filled with `Truncated`, `KevEnriched` (true also when there was nothing to look up) and `Failed` (an OSV batch query failed; those errors are otherwise swallowed into "no vulnerabilities")
 - **Flow** (`DynamicSbomViewer.ScanVulnerabilities`): only after a scan, only with a `RecentId`, and not when `info.Failed` — read the old snapshot, compute `ChatState.ScanDelta`, then write the new one, all in try/catch. A failed scan never overwrites history
 - **UI** — banner (`data-testid="scan-delta"`), `NEW` pill and a "New only" filter in the Vulnerabilities tab; "scanned N days ago, X found" and a **Re-check** button on landing-page recents. Re-check sets the one-shot `SbomState.ScanOnOpen`, which `DynamicSbomViewer.OnAfterRenderAsync` consumes to start the scan — the click is the consent
+
+### Crawlers & AI agents
+
+A WebAssembly app shows nothing to a client that does not execute it, and AI agents fetching a page on a user's behalf (ChatGPT-User, Claude-User, Perplexity-User) generally don't. So the raw `index.html` carries everything they can read:
+
+- **`#about-sbom-viewer`** — a static `.prerender-summary` section inside `#app`: what the tool does, formats, features, links. Visually hidden (people see the loading spinner), un-hidden by a `<noscript>` block, and replaced by Blazor on boot. Plus the meta description, Open Graph tags and `WebApplication` JSON-LD
+- **`llms.txt`** — the same summary as Markdown (llmstxt.org proposal; not a standard, cheap to keep). Linked from `index.html` with `rel="alternate"`. **Keep it, the static summary and the JSON-LD feature list in step when a feature ships**
+- **`robots.txt`** — allows everyone by default (search engines, AI search and user-triggered agents), disallows SEO/data-harvesting crawlers, and keeps a commented-out block for opting out of model-training crawlers only. robots.txt is advisory; nothing enforces it at the edge. Never disallow `/_framework/` or `/_content/` — search engines render the app from them
+- `*.txt` is excluded from the SPA fallback in `staticwebapp.config.json`; a new `.md` endpoint would need adding there too, or it would be served `index.html`. `DiscoveryTests` checks the body is not the app shell for exactly that reason
 
 ### Try a Sample (demo SBOM)
 

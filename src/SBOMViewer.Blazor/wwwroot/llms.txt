@@ -1,0 +1,29 @@
+# SBOM Viewer
+
+> Free, open-source web app for inspecting Software Bill of Materials (SBOM) files in the browser. Supports SPDX 2.2, 2.3 and 3.0.1 and CycloneDX 1.5, 1.6 and 1.7 (JSON). Everything runs client-side in WebAssembly: the SBOM file is never uploaded to a server. No account or sign-up.
+
+SBOM Viewer is a single-page Blazor WebAssembly app. Its pages render only after the app loads in a browser, so this file is the plain-text description of what it does.
+
+## Features
+
+- **Explore an SBOM**: upload a `.json` SBOM (up to 20 MB); the format and version are detected automatically and the document is rendered as a searchable, navigable view with an overview dashboard and a components table.
+- **Vulnerability scan** (user-initiated): checks every component against the OSV.dev database, then adds exploitability context — EPSS probability (FIRST.org) and CISA Known Exploited Vulnerabilities (KEV) status. Results can be filtered by severity, KEV, and fix availability, and sorted by CVSS, EPSS or package name. Only package identifiers (name, version, ecosystem) and CVE IDs are sent to those public APIs — never the SBOM file.
+- **License risk / compliance**: classifies component licenses as permissive, weak copyleft, strong copyleft, proprietary or unknown, and lists components that need attention.
+- **Quality readiness check** (beta): checks whether the fields required by the CISA 2026 *Minimum Elements for an SBOM* or the NTIA 2021 minimum elements are populated, per component; downloadable as JSON. It checks completeness, not correctness, and is not a certification.
+- **Compare two SBOMs** (`/compare`): component-level diff — added, removed, version changed, license changed — including across formats (e.g. SPDX 2.2 vs CycloneDX 1.6).
+- **Export report**: printable vulnerability, license and quality summary (browser print to PDF).
+- **Recent files**: the last few uploads are kept in the browser's IndexedDB on the user's own device for quick reopening.
+
+## Links
+
+- [Open the app](https://sbomviewer.com/): drop an SBOM JSON file on the landing page
+- [Try a sample SBOM](https://sbomviewer.com/?sample=1): opens a bundled demo CycloneDX 1.6 SBOM with known vulnerabilities and mixed licenses
+- [Compare two SBOMs](https://sbomviewer.com/compare)
+- [Source code (GitHub, MIT license)](https://github.com/NavneetHegde/SBOMViewer)
+- [Report an issue or request a feature](https://github.com/NavneetHegde/SBOMViewer/issues)
+
+## Optional
+
+- [OSV.dev](https://osv.dev): open source vulnerability database used for scanning
+- [EPSS](https://www.first.org/epss/): Exploit Prediction Scoring System
+- [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)

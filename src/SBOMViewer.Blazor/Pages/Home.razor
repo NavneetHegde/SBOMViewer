@@ -11,12 +11,13 @@
 
 <div class="app">
     <nav class="nav">
-        <div class="nav-logo">
+        @* Home link. With a file open it returns to the landing page, like "New file". *@
+        <a class="nav-logo" href="/" title="SBOM Viewer — home" data-testid="nav-home" @onclick="NewFile">
             <div class="nav-logo-icon">
-                <img src="icon-192.png" />
+                <img src="icon-192.png" alt="" />
             </div>
             SBOM Viewer
-        </div>
+        </a>
 
         <div class="nav-actions">
             <div class="font-controls">
