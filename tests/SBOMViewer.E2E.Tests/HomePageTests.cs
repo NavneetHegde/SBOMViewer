@@ -59,4 +59,14 @@ public class HomePageTests : TestBase
         await Expect(Page.Locator(".app-footer"))
             .ToContainTextAsync(string.IsNullOrEmpty(expected) ? "v" : $"v{expected}");
     }
+
+    [Test, Category("Smoke")]
+    public async Task Footer_ShowsStarOnGitHubLink()
+    {
+        var star = Page.GetByTestId("footer-star");
+        await Expect(star).ToBeVisibleAsync();
+        await Expect(star).ToHaveAttributeAsync("href", "https://github.com/NavneetHegde/SBOMViewer");
+        await Expect(star).ToHaveAttributeAsync("target", "_blank");
+        await Expect(star).ToHaveAttributeAsync("rel", new System.Text.RegularExpressions.Regex("noopener"));
+    }
 }

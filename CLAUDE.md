@@ -32,7 +32,7 @@ pwsh tests/SBOMViewer.E2E.Tests/bin/Release/net10.0/playwright.ps1 install chrom
 dotnet test tests/SBOMViewer.E2E.Tests -c Release --no-build -e BASE_URL=http://localhost:5000
 ```
 
-Smoke subset (five read-only tests, safe against a live site). `EXPECTED_VERSION` makes the footer test assert the exact version:
+Smoke subset (six read-only tests, safe against a live site). `EXPECTED_VERSION` makes the footer test assert the exact version:
 
 ```bash
 dotnet test tests/SBOMViewer.E2E.Tests -c Release --no-build --filter "TestCategory=Smoke" -e BASE_URL=https://sbomviewer.com -e EXPECTED_VERSION=3.2.8
@@ -143,7 +143,7 @@ SBOMViewer.slnx
     └── SBOMViewer.E2E.Tests/
         ├── PlaywrightSetup.cs          # One-time Chromium install ([SetUpFixture])
         ├── TestBase.cs                 # PageTest base — reads BASE_URL env var, waits for Blazor bootstrap
-        ├── HomePageTests.cs            # Smoke tests: title, header, upload button, badges, card, theme, footer
+        ├── HomePageTests.cs            # Smoke tests: title, header, upload button, badges, card, theme, footer, GitHub star link
         ├── FileUploadTests.cs          # Upload tests: CycloneDX 1.5/1.6/1.7, SPDX 2.2/2.3/3.0.1, unsupported, invalid JSON, search
         ├── CompareTests.cs             # /compare route, two-slot upload, identical files, cross-format diff, swap, reset
         ├── RecentSbomTests.cs          # IndexedDB persistence, hash identity, 5/20 caps, upgrade path, remove, layout, slot chips
