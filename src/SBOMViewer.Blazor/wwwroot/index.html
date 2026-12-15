@@ -7,22 +7,27 @@
 
   <!-- SEO Title & Description -->
   <title>SBOM Viewer - Open Source Bill of Materials Explorer</title>
-  <meta name="description" content="SBOM Viewer Blazor app allows you to view SPDX and CycloneDX SBOM files in a user-friendly interface. Analyze and explore software bill of materials easily." />
-  <meta name="keywords" content="SBOM, SPDX, CycloneDX, Blazor, Software Bill of Materials, Open Source Compliance" />
-  <meta name="author" content="Your Name or Organization" />
+  <meta name="description" content="Free, open-source SBOM viewer for SPDX 2.2/2.3/3.0.1 and CycloneDX 1.5/1.6/1.7. Explore components, scan for vulnerabilities (OSV.dev, EPSS, CISA KEV), review license risk, check CISA 2026 / NTIA minimum elements and compare two SBOMs. Runs entirely in your browser; files are never uploaded." />
+  <meta name="keywords" content="SBOM, SBOM viewer, SPDX, CycloneDX, Software Bill of Materials, vulnerability scan, OSV, EPSS, CISA KEV, license compliance, SBOM minimum elements, SBOM diff" />
+  <meta name="author" content="Navneet Hegde" />
+  <link rel="canonical" href="https://sbomviewer.com/" />
 
   <!-- Open Graph / Social Sharing -->
+  <meta property="og:site_name" content="SBOM Viewer" />
   <meta property="og:title" content="SBOM Viewer - Open Source Bill of Materials Explorer" />
-  <meta property="og:description" content="SBOM Viewer Blazor app allows you to view SPDX and CycloneDX SBOM files in a user-friendly interface." />
+  <meta property="og:description" content="View, scan and compare SPDX and CycloneDX SBOMs in your browser: vulnerabilities with EPSS and CISA KEV, license risk, quality checks. Files are never uploaded." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sbomviewer.com/" />
-  <meta property="og:image" content="https://sbomviewer.com/images/og-image.png" />
+  <meta property="og:image" content="https://sbomviewer.com/android-chrome-512x512.png" />
 
   <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="SBOM Viewer - Open Source Bill of Materials Explorer" />
-  <meta name="twitter:description" content="SBOM Viewer Blazor app allows you to view SPDX and CycloneDX SBOM files in a user-friendly interface." />
-  <meta name="twitter:image" content="https://sbomviewer.com/images/og-image.png" />
+  <meta name="twitter:description" content="View, scan and compare SPDX and CycloneDX SBOMs in your browser: vulnerabilities with EPSS and CISA KEV, license risk, quality checks. Files are never uploaded." />
+  <meta name="twitter:image" content="https://sbomviewer.com/android-chrome-512x512.png" />
+
+  <!-- Plain-text summary for language models / agents (https://llmstxt.org) -->
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
 
   <!-- Favicon -->
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -40,23 +45,37 @@
   <link rel="stylesheet" href="css/app.css" />
   <link href="SBOMViewer.Blazor.styles.css" rel="stylesheet" />
 
-  <!-- Optional: Structured Data for SEO -->
+  <!-- Structured Data for SEO -->
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "SBOM Viewer",
       "url": "https://sbomviewer.com/",
-      "description": "SBOM Viewer Blazor app allows you to view SPDX and CycloneDX SBOM files in a user-friendly interface.",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "All",
+      "description": "Free, open-source SBOM viewer for SPDX 2.2/2.3/3.0.1 and CycloneDX 1.5/1.6/1.7. Explore components, scan for vulnerabilities (OSV.dev, EPSS, CISA KEV), review license risk, check CISA 2026 / NTIA minimum elements and compare two SBOMs. Runs entirely in your browser; files are never uploaded.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any (web browser)",
+      "browserRequirements": "Requires a browser with WebAssembly support",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/licenses/MIT",
+      "featureList": [
+        "View SPDX 2.2, 2.3 and 3.0.1 and CycloneDX 1.5, 1.6 and 1.7 JSON SBOMs",
+        "Vulnerability scan against OSV.dev with EPSS and CISA KEV enrichment",
+        "License risk classification and compliance report",
+        "SBOM quality readiness check (CISA 2026 and NTIA 2021 minimum elements)",
+        "Component-level diff of two SBOMs, including across formats",
+        "Client-side only: SBOM files are never uploaded"
+      ],
+      "sameAs": ["https://github.com/NavneetHegde/SBOMViewer"],
       "creator": {
-        "@type": "Organization",
-        "name": "Your Organization"
+        "@type": "Person",
+        "name": "Navneet Hegde",
+        "url": "https://github.com/NavneetHegde"
       }
     }
   </script>
-  
+
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-WW1BML3K6H"></script>
   <script>
@@ -70,6 +89,34 @@
 
 <body>
   <div id="app">
+    <!--
+      Static summary for crawlers and AI agents that do not execute WebAssembly.
+      Visually hidden (the loading spinner is what people see) and removed by Blazor
+      when the app renders into #app. Keep it in step with llms.txt.
+    -->
+    <section id="about-sbom-viewer" class="prerender-summary">
+      <h1>SBOM Viewer &mdash; open source Software Bill of Materials explorer</h1>
+      <p>SBOM Viewer is a free, open-source web app for inspecting SBOM files. It supports SPDX 2.2, 2.3 and 3.0.1 and CycloneDX 1.5, 1.6 and 1.7 in JSON. Everything runs in your browser with WebAssembly: the SBOM file is never uploaded to a server, and no account is needed.</p>
+      <h2>Features</h2>
+      <ul>
+        <li>Explore an SBOM: automatic format detection, an overview dashboard, a searchable components table and the full document structure.</li>
+        <li>Vulnerability scan against the OSV.dev database, enriched with EPSS exploit probability and CISA Known Exploited Vulnerabilities (KEV) status. Only package names, versions and CVE IDs are sent to those public APIs.</li>
+        <li>License risk: permissive, weak copyleft, strong copyleft, proprietary and unknown licenses, with a printable compliance report.</li>
+        <li>Quality readiness check (beta) against the CISA 2026 and NTIA 2021 SBOM minimum elements.</li>
+        <li>Compare two SBOMs: added, removed, version-changed and license-changed components, even across formats.</li>
+      </ul>
+      <p>
+        <a href="/">Open an SBOM</a> &middot;
+        <a href="/?sample=1">Try a sample SBOM</a> &middot;
+        <a href="/compare">Compare two SBOMs</a> &middot;
+        <a href="https://github.com/NavneetHegde/SBOMViewer">Source code on GitHub (MIT)</a> &middot;
+        <a href="/llms.txt">llms.txt</a>
+      </p>
+    </section>
+    <noscript>
+      <style>.prerender-summary { position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; white-space: normal !important; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; } .loading-progress, .loading-progress-text { display: none; }</style>
+      <p style="max-width:48rem;margin:1rem auto;padding:0 1rem;"><strong>SBOM Viewer needs JavaScript and WebAssembly enabled to run.</strong></p>
+    </noscript>
     <svg class="loading-progress">
       <circle r="40%" cx="50%" cy="50%" />
       <circle r="40%" cx="50%" cy="50%" />

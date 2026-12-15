@@ -103,6 +103,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
 }
+/* <FocusOnNavigate Selector="h1"> (App.razor) focuses the page heading on every
+   navigation so screen readers announce it, adding tabindex="-1". With no prior
+   pointer input, browsers treat that script focus as :focus-visible and draw the
+   ring on page load. The heading isn't interactive, so no ring; focus itself stays. */
+[tabindex="-1"]:focus-visible { outline: none; }
 
 /* ── App shell ─────────────────────────────────────────────────────────────── */
 .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -683,6 +688,14 @@ body {
   position: fixed; width: 100%; z-index: 1000;
 }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }
+
+/* Static summary in index.html for crawlers / agents that don't run WebAssembly.
+   Visually hidden while loading; Blazor replaces #app's content on boot.
+   index.html's <noscript> block un-hides it when JavaScript is disabled. */
+.prerender-summary {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 
 .loading-progress {
   position: relative; display: block; width: 8rem; height: 8rem;

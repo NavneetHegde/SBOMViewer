@@ -1,4 +1,38 @@
+# sbomviewer.com — crawler policy
+#
+# Search engines and AI agents that fetch pages on behalf of a user
+# (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User,
+# PerplexityBot, Perplexity-User, ...) are welcome — they fall under "*".
+#
+# Do NOT disallow /_framework/ or /_content/: search engines render the
+# Blazor WebAssembly app from those files.
+#
+# A plain-text summary for language models: https://sbomviewer.com/llms.txt
+
 User-agent: *
 Allow: /
+
+# SEO / data-harvesting crawlers: no benefit to the site's users.
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: DataForSeoBot
+User-agent: PetalBot
+User-agent: BLEXBot
+Disallow: /
+
+# Model-training crawlers are currently allowed (being known to future
+# models helps people find the tool). To opt out of training only —
+# without affecting AI search or user-initiated fetches — uncomment:
+#
+# User-agent: GPTBot
+# User-agent: ClaudeBot
+# User-agent: Google-Extended
+# User-agent: Applebot-Extended
+# User-agent: CCBot
+# User-agent: Meta-ExternalAgent
+# User-agent: Bytespider
+# Disallow: /
 
 Sitemap: https://sbomviewer.com/sitemap.xml
