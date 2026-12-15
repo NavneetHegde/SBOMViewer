@@ -82,6 +82,12 @@
            title="What is sent, to whom, and what stays on your machine">
             Privacy
         </a>
+        <span class="footer-sep">|</span>
+        <a class="footer-link" href="@RepoUrl" target="_blank" rel="noopener noreferrer"
+           data-testid="footer-star"
+           title="Star this project on GitHub — opens the repository">
+            ★ Star on GitHub
+        </a>
     </footer>
 </div>
 
@@ -105,8 +111,9 @@
     /// PRIVACY.md is served from the repository rather than rendered in-app — the app has no
     /// markdown renderer, and duplicating the text into a page would guarantee the two drift.
     /// </summary>
-    private const string PrivacyUrl =
-        "https://github.com/NavneetHegde/SBOMViewer/blob/main/PRIVACY.md";
+    private const string RepoUrl = "https://github.com/NavneetHegde/SBOMViewer";
+
+    private const string PrivacyUrl = RepoUrl + "/blob/main/PRIVACY.md";
 
     /// <summary>
     /// Recomputed per render so the SBOM format reflects whatever is open. The user agent only
